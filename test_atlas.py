@@ -48,6 +48,21 @@ class Bridge(unittest.TestCase):
         self.assertEqual(m[:, 2:4].sum().item(), 6)
         self.assertEqual(m[:, 4:].sum().item(), 0)
 
+    def test_flux_is_resident_when_it_paints_even_on_the_first_picture(self):
+        br = tiny.bridge()                        # fresh: the sealed slots have never been computed
+        seen = []
+        real = br.pipe.__class__.__call__
+
+        def spy(pipe, *a, **k):
+            seen.append(br.swap.resident is br.pipe.transformer)
+            return real(pipe, *a, **k)
+        br.pipe.__class__.__call__ = spy
+        try:
+            br.paint(br.encode('a bicycle')['words'], 64, 1)
+        finally:
+            br.pipe.__class__.__call__ = real
+        self.assertEqual(seen, [True])
+
     def test_sealed_slots_fill_512(self):
         w = self.br.encode('a teapot')['words']
         self.assertEqual(tuple(self.br.embeds(w).shape), (512, 3 * self.br.hidden))

@@ -128,6 +128,7 @@ class Atlas:
     # ------------------------------------------------------------------ round 0: measure the operations in Qwen
     def derive(self):
         br, B = self.br, self.blocks
+        br.empty_tail()                                 # the sealed slots, computed once while Qwen is on the card
         self.log(f'blocks swept: {B}; FLUX reads after {br.read_blocks}; source block {self.src}, late block {self.late}')
         self.d, self.align, self.norm = {}, {}, {}
         self.oracle = {}

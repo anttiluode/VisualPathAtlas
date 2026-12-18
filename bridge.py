@@ -160,8 +160,9 @@ class Bridge:
     @torch.no_grad()
     def paint(self, words, size, seed, steps=4):
         t0 = time.time()
+        emb = self.embeds(words).to(self.device, self.dtype)   # before the swap: the first call runs the encoder
         self.swap.use(self.pipe.transformer)
-        emb = self.embeds(words).to(self.device, self.dtype)
+        assert self.swap.resident is self.pipe.transformer, 'FLUX must be on the card while it paints'
         img = self.pipe(prompt_embeds=emb[None], num_inference_steps=steps, guidance_scale=1.0, height=size,
                         width=size, generator=torch.Generator(device=self.device).manual_seed(seed)).images[0]
         self.seconds['paint'] += time.time() - t0
