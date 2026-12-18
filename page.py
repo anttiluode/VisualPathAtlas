@@ -112,9 +112,11 @@ three) and the changed state is handed to only one reader; the other two get the
 <div class="btns" id="rmode"></div><div id="rgrid" class="grid"></div></section>
 
 <section id="algebra"><h2>Algebra</h2>
-<p class="lead">Two operations, two places: A at block __SRC__ then B at block __LATE__, the other way round, both together
-at __SRC__, and both said in words. Does order matter? Then: can an operation be undone further down, and what does its
-negative look like?</p>
+<p class="lead">Two operations, two places: A at block __A1__ then B at block __LATE__, the other way round, both together
+at __A1__, and both said in words. Both blocks come after FLUX's first reader, so that reader sees neither operation in
+either order and the two orders differ only inside Qwen. Does order matter? Then: can an operation be undone further down,
+and what does its negative look like? The undo starts at block __SRC__, which FLUX reads directly, so it can only cancel
+the two later readers: compare its leftover with "only after __SRC__" in Three readers.</p>
 <div class="btns" id="amode"></div><div id="agrid" class="grid"></div><p class="mini" id="astat"></p>
 <h3 style="margin-top:34px">Undo and opposite</h3><div class="btns" id="umode"></div><div id="ugrid" class="grid"></div></section>
 
@@ -168,7 +170,7 @@ document.getElementById('chips').innerHTML=[R.model,`${R.n_images} pictures`,`${
 if(String(R.model).includes('tiny'))document.getElementById('warn').innerHTML='<div class="warn"><b>Plumbing check.</b> '+
  'Random tiny models on a CPU: these pictures and numbers mean nothing. They show that every panel is wired.</div>';
 for(const n of document.querySelectorAll('.lead'))n.innerHTML=n.innerHTML.replaceAll('__SRC__',R.src)
- .replaceAll('__LATE__',R.late).replaceAll('__READS__',R.reads.join(', '));
+ .replaceAll('__LATE__',R.late).replaceAll('__A1__',R.a1).replaceAll('__READS__',R.reads.join(', '));
 // ---------------------------------------------------------------- the table
 function table(mode){const g=document.getElementById('tgrid');g.innerHTML='';
  g.style.gridTemplateColumns=`150px repeat(${R.test.length},minmax(90px,1fr))`;g.append(el('div'));
@@ -226,7 +228,7 @@ buttons('rmode',OPS.map(o=>[o,o]),OPS[0],readers);readers(OPS[0]);
 // ---------------------------------------------------------------- algebra
 function algebra(p){const[a,b]=p.split('+');const g=document.getElementById('agrid');g.innerHTML='';
  g.style.gridTemplateColumns='110px repeat(5,minmax(90px,1fr))';g.append(el('div'));
- ['clean',`${a} @${R.src} → ${b} @${R.late}`,`${b} @${R.src} → ${a} @${R.late}`,`both @${R.src}`,'in words'].forEach(s=>g.append(el('div','colhead',s)));
+ ['clean',`${a} @${R.a1} → ${b} @${R.late}`,`${b} @${R.a1} → ${a} @${R.late}`,`both @${R.a1}`,'in words'].forEach(s=>g.append(el('div','colhead',s)));
  for(const x of R.sub){g.append(el('div','rowhead',`<b>${x}</b>`));const c=base(x);g.append(tile([c]));
   ['AB','BA','sum','combo_text'].forEach(k=>{const it=one({kind:k,pair:p,concept:x});
    g.append(it?tile([c,it],'',{hit:it.both,keep:it.keep,d:it.da,chg:it.chg},`${f(it.da,2)} / ${f(it.db,2)}`):el('div'))})}
@@ -271,6 +273,7 @@ document.getElementById('led').innerHTML=[
  ['no','The best block is chosen on the same test things it is then shown on; the second seed is the fresher check.'],
  ['no','The grader is SigLIP base. A big change can still be meaningless and a small one exactly right: look at the pictures.'],
  ['no','Unnamed gain is fixed at '+f(R.disc_gain,1)+' (1.5 × median operation size); consistency over 4 things is a small sample.'],
+ ['no','Edits land on the last word token: for words split into two tokens (lighthouse may be light+house) the first piece is untouched.'],
  ['no','No learned adapter and no sleep yet: this atlas maps what can be done before anything learns to do it.'],
 ].map(([c,t])=>`<li><span class="${c}">${c=='ok'?'✓':'○'}</span> ${t}</li>`).join('');
 </script></body></html>

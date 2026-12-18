@@ -83,6 +83,8 @@ class Atlas:
         if self.src not in self.blocks:
             self.blocks = sorted(self.blocks + [self.src])
         self.late = min(self.blocks, key=lambda b: abs(b - br.read_blocks[1]))
+        # algebra lives after the first reader, so that reader sees neither operation in either order
+        self.a1 = min([b for b in self.blocks if self.src < b < self.late] or [self.late])
         self.test = TEST[:4] if quick else TEST
         self.sub = self.test[:3]                        # the smaller set for the costlier panels
         self.ops = [n for n, _, _ in OPS]
@@ -223,12 +225,12 @@ class Atlas:
                              x, s1, op=o)
                 self.job('negative', br.encode(plain(x), edits=[(self.src, -self.d[o][self.src])])['words'], x, s1, op=o)
             for a, b in PAIRS:
-                lt = self.late
-                self.job('AB', br.encode(plain(x), edits=[(self.src, self.d[a][self.src]), (lt, self.d[b][lt])])['words'],
+                lt, a1 = self.late, self.a1
+                self.job('AB', br.encode(plain(x), edits=[(a1, self.d[a][a1]), (lt, self.d[b][lt])])['words'],
                          x, s1, pair=f'{a}+{b}')
-                self.job('BA', br.encode(plain(x), edits=[(self.src, self.d[b][self.src]), (lt, self.d[a][lt])])['words'],
+                self.job('BA', br.encode(plain(x), edits=[(a1, self.d[b][a1]), (lt, self.d[a][lt])])['words'],
                          x, s1, pair=f'{a}+{b}')
-                self.job('sum', br.encode(plain(x), edits=[(self.src, self.d[a][self.src] + self.d[b][self.src])])['words'],
+                self.job('sum', br.encode(plain(x), edits=[(a1, self.d[a][a1] + self.d[b][a1])])['words'],
                          x, s1, pair=f'{a}+{b}')
                 self.job('combo_text', br.encode(combo(a, b, x))['words'], x, s1, pair=f'{a}+{b}')
         # unnamed: principal directions of modifier change, both signs, against random pushes of the same size
@@ -305,7 +307,7 @@ class Atlas:
                     self.job('gain', br.encode(plain(x), edits=[(b, g * self.d[o][b])])['words'], x, s1, op=o, block=b,
                              gain=g)
                 self.job('native2', br.encode(plain(x), edits=[(b, self.d[o][b])])['words'], x, s2, op=o, block=b)
-                self.job('random', br.encode(plain(x), edits=[(b, self.random_dir(b, self.norm[o][b], 100 * i + len(o)))])[
+                self.job('random', br.encode(plain(x), edits=[(b, self.random_dir(b, self.norm[o][b], 100 * i + self.ops.index(o)))])[
                     'words'], x, s1, op=o, block=b)
                 self.job('oracle', br.encode(plain(x), edits=[(b, self.oracle[o, x][b])])['words'], x, s1, op=o, block=b)
         self.render('round 2')
@@ -411,7 +413,7 @@ class Atlas:
             u = dv / np.maximum(np.linalg.norm(dv, axis=1, keepdims=True), 1e-12)
             named_cons[o] = float(np.mean([u[i] @ u[j] for i in range(len(u)) for j in range(i + 1, len(u))]))
         self.results = dict(ops=R, composition=comp, unnamed=un, unnamed_random_max=bar, named_consistency=named_cons,
-                            blocks=self.blocks, src=self.src, late=self.late, reads=list(self.br.read_blocks),
+                            blocks=self.blocks, src=self.src, late=self.late, a1=self.a1, reads=list(self.br.read_blocks),
                             test=self.test, sub=self.sub, fit=FIT, pairs=[f'{a}+{b}' for a, b in PAIRS],
                             disc_gain=self.disc_gain, size=self.size, steps=self.steps, seeds=list(self.seeds),
                             minutes=round((time.time() - self.t0) / 60, 1), seconds=self.br.seconds,
@@ -492,11 +494,12 @@ def report(r):
     L += ['', f"three readers (operation at block {r['src']}, kept in one read state only): mean d"]
     for o, v in r['ops'].items():
         L.append(f'{o:11s} ' + '  '.join(f"{k}: {fmt(s['d'])}" for k, s in v['streams'].items()))
-    L += ['', f"algebra (A at block {r['src']}, B at block {r['late']}): both hit  AB / BA / sum / words   order gap"]
+    L += ['', f"algebra (A at block {r['a1']}, B at block {r['late']}): both hit  AB / BA / sum / words   order gap"]
     for p, v in r['composition'].items():
         L.append(f"{p:22s} {fmt(v['AB']['both'], 2)} / {fmt(v['BA']['both'], 2)} / {fmt(v['sum']['both'], 2)} / "
                  f"{fmt(v['combo_text']['both'], 2)}   {fmt(v['order_gap'])} (change {fmt(v['change'])})")
-    L += ['', 'undo (A at the source block, then its transported opposite later): picture change alone -> after undo']
+    L += ['', 'undo (A at the source block, then its transported opposite later; the reader after the source block still '
+          'sees A, so compare with "only 8" above): picture change alone -> after undo']
     for o, v in r['ops'].items():
         u = v['undo']
         L.append(f"{o:11s} {fmt(u['change_alone'])} -> {fmt(u['change_after_undo'])}    negative gain looks like: "
@@ -542,7 +545,7 @@ def main(argv=None):
         log('loading FLUX.2 klein 4B and its Qwen3-4B ...')
         br = bridge.load(dev)
         log('loading SigLIP ...')
-        eye = bridge.load_eye(dev)
+        eye = bridge.load_eye('cpu')      # keeps the whole card for FLUX; 16 pictures at 224 px are quick on a CPU
         model, size = bridge.MODEL_ID, a.size
     log(f'{len(br.layers)} encoder blocks; FLUX reads after blocks {br.read_blocks}')
     at = Atlas(br, eye, out, size=size, steps=a.steps, quick=a.quick, log=log)

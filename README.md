@@ -77,9 +77,11 @@ Every operation is shown next to:
 3. **Three readers.** The operation is added at block 8, but only one of FLUX's three read states gets the changed
    version. Which reader carries it?
 4. **Algebra.**
-   - Order: A at block 8 then B at block 17, the reverse, both together at 8, and both in words. The order gap is
-     how different the two orders look.
-   - Undo: A at 8, then its transported negative at 17.
+   - Order: A at block 11 then B at block 17, the reverse, both together at 11, and both in words. The order gap
+     is how different the two orders look. Both blocks come after FLUX's first reader, so the two orders differ only
+     inside Qwen. Gemini spotted that the first version put A at block 8, where the first reader saw only A.
+   - Undo: A at 8, then its transported negative at 17. The reader after block 8 still sees A, so compare the
+     leftover with "only after 8" in Three readers.
    - Negative gain: what −A looks like, by SigLIP's guess.
 5. **Unnamed operations.** The 16 main directions of how 60 ordinary modifiers (rusty, foggy, toy...) change a
    thing at block 8, pushed both ways on four things.
