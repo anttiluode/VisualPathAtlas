@@ -1,7 +1,5 @@
 # VisualPathAtlas
 
-![pic](pic.png)
-
 **What operations inside a language model do to an imagined world.**
 
 FLUX.2 klein does not read words. It reads its text encoder, Qwen3-4B, after blocks 8, 17 and 26. So a change made
