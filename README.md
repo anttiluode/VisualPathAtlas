@@ -12,8 +12,44 @@ and watches what FLUX paints:
 It writes one page you open in a browser. Every tile slides between the clean painting and the changed one on the
 same noise seed: the PaintBySlidingConcepts reset, one thing at a time.
 
-> **Status: not yet run on Qwen.** The code runs end to end on random tiny models and its tests pass. That checks
-> the plumbing only. No results until a run on the 3060 is pushed.
+## Results: run `20261218-192442` (RTX 3060, 1,396 pictures, 50 min, ~2 s each)
+
+**Only the words move the picture.** An operation added to the noun's slot inside Qwen, at any block, does
+not paint the operation. The control that decides it is the **oracle**: each thing's own exact change
+("an ancient lighthouse" − "a lighthouse") written into the noun's slot also fails.
+
+| | shift toward the words (d) | hit |
+|---|---|---|
+| said in words | 0.022–0.126 | 100% for all 8 |
+| inside Qwen, best block | 0.000–0.007 | 0–50% (6 things; best block chosen on them) |
+| inside, new seed | | 0–50% |
+| **oracle** (exact change, noun slot) | | **0–33%** |
+| random push, same size | | 0–17% |
+
+- **The pictures do change:** about 0.05 in SigLIP distance, about the same as a random push. They become different
+  photos, not ancient ones.
+- **Nothing rescues the noun-slot edit.**
+  - No block works: the best mean d is 0.007 (miniature at 17).
+  - Transport from 8 and the raw vector are no better than native.
+  - None of the three readers carries the operation.
+- **Algebra:** both operations hit 100% in words and 0–33% inside, in every order.
+- **Undo:** it shrinks the change a little (e.g. 0.047 → 0.034). The first reader still sees A.
+- **Unnamed:** one direction (u8−, 0.046) beats the best random push (0.039), barely. Treat it as nothing.
+- **What the negative of an operation looks like** (SigLIP's guess): −underwater gives "windy, sunny, cloudy"
+  and −abandoned gives "red, rainy, daytime", but the shifts are as small as everything else here.
+
+**What it means:** FLUX seems to read Qwen token by token. In "an ancient lighthouse" the word "ancient" has its
+own slot, and FLUX apparently takes the operation from that slot rather than from what the noun's state absorbed.
+The language head is the opposite: it reads from the last slot, which is why every earlier repo could compile
+operations there. So the "seems" needs testing. This also fits LooseQualia, whose spots paint well: each is
+written into a slot of its own.
+
+**Not yet tested:** that the adjective's slot really carries it. v2 does this directly by painting "an ancient
+lighthouse" with the adjective slot reset to neutral, and with the noun slot reset, and then moves operations into
+slots of their own.
+
+Earlier fixes from review (in before this run): SigLIP on the CPU; algebra after the first reader; distinct random
+seeds per operation.
 
 ```
 python3.13 -m pip install -r requirements.txt
