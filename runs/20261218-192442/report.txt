@@ -1,0 +1,76 @@
+VisualPathAtlas  black-forest-labs/FLUX.2-klein-4B  50.0 min  1396 pictures  device cuda
+FLUX reads after blocks [8, 17, 26]; operations derived on castle, house, car, tree, bridge, boat, chair, church; tested on lighthouse, bicycle, piano, teapot, windmill, violin
+
+d = how far the picture moved toward "<op> <thing>" and away from "<thing>" (SigLIP cosine, minus the clean picture).
+hit = d above the 95th percentile of random pushes of the same size, and SigLIP still names the thing.
+
+op          best  words d / hit   inside d / hit  seed2 hit  random hit  oracle hit  of words  SigLIP guess
+ancient       26  0.022 / 1.00   0.005 / 0.33   0.17       0.00        0.17        0.24    ancient, medieval, victorian
+night          8  0.077 / 1.00   0.002 / 0.50   0.33       0.00        0.17        0.02    wooden, crystal, sacred
+snow          14  0.104 / 1.00   0.000 / 0.17   0.17       0.17        0.17        0.00    colourful, red, pixelated
+miniature     17  0.071 / 1.00   0.007 / 0.50   0.50       0.17        0.17        0.09    toy, tiny miniature, cheap
+underwater     5  0.126 / 1.00   0.004 / 0.33   0.17       0.17        0.00        0.04    golden, metal, rusty
+golden         8  0.068 / 1.00   0.006 / 0.17   0.33       0.17        0.17        0.09    metal, shiny, victorian
+abandoned     26  0.047 / 1.00   0.003 / 0.00   0.00       0.00        0.33        0.06    rusty, wooden, victorian
+overgrown     20  0.082 / 1.00   0.003 / 0.33   0.00       0.00        0.17        0.03    victorian, rusty, wooden
+
+layer sweep, mean d (native, gain 1):
+op               2      5      8     11     14     17     20     23     26
+ancient      0.001 -0.001  0.003  0.005  0.004  0.004  0.005  0.004  0.005
+night       -0.001 -0.003  0.002  0.001 -0.000 -0.000 -0.000 -0.001  0.000
+snow        -0.002 -0.000 -0.000 -0.000  0.000 -0.000 -0.000 -0.001 -0.000
+miniature   -0.001 -0.001  0.004  0.005  0.005  0.007  0.002  0.003  0.003
+underwater  -0.002  0.004 -0.004 -0.003 -0.002 -0.001 -0.002 -0.002 -0.001
+golden      -0.003 -0.003  0.006 -0.002  0.001 -0.003  0.000  0.003 -0.000
+abandoned   -0.000  0.002  0.001  0.002  0.002  0.003  0.002  0.002  0.003
+overgrown    0.000 -0.001  0.003  0.002 -0.001 -0.002  0.003  0.002  0.003
+
+transport from block 8 (3 things): native / raw / transported mean d
+ancient     11: 0.005/-0.002/0.001  14: 0.003/0.003/0.004  17: 0.004/0.004/0.003  20: 0.005/0.002/0.004  23: 0.004/0.004/0.004  26: 0.004/0.004/0.006
+night       11: 0.001/-0.000/-0.002  14: 0.000/-0.001/-0.001  17: -0.001/0.001/-0.001  20: -0.002/-0.001/-0.000  23: -0.001/-0.002/0.001  26: 0.002/-0.002/-0.000
+snow        11: -0.003/0.002/-0.003  14: 0.001/-0.000/-0.001  17: 0.000/-0.000/-0.000  20: -0.001/-0.002/-0.000  23: -0.000/-0.001/-0.002  26: 0.000/-0.001/-0.002
+miniature   11: 0.004/0.007/0.005  14: 0.006/0.004/0.002  17: 0.007/0.003/0.004  20: 0.002/0.001/0.004  23: 0.003/-0.000/0.003  26: 0.002/-0.001/0.004
+underwater  11: -0.003/-0.004/-0.003  14: -0.005/-0.005/-0.006  17: -0.003/-0.006/-0.003  20: -0.004/-0.005/-0.006  23: -0.001/-0.003/-0.005  26: 0.000/-0.003/-0.002
+golden      11: -0.005/0.001/-0.004  14: -0.002/-0.002/-0.004  17: -0.005/-0.005/-0.004  20: 0.001/-0.002/-0.002  23: 0.004/-0.004/-0.002  26: -0.004/-0.003/-0.002
+abandoned   11: 0.001/0.002/-0.001  14: 0.001/0.002/0.001  17: 0.001/0.002/0.001  20: 0.003/-0.001/-0.002  23: 0.001/-0.000/-0.003  26: 0.002/-0.001/-0.003
+overgrown   11: 0.006/0.006/0.002  14: 0.006/0.005/0.004  17: 0.004/0.003/0.004  20: 0.007/0.002/0.002  23: 0.007/0.001/0.001  26: 0.007/0.000/0.003
+
+three readers (operation at block 8, kept in one read state only): mean d
+ancient     all: 0.002  only 8: 0.002  only 17: 0.001  only 26: 0.002
+night       all: 0.001  only 8: 0.001  only 17: -0.001  only 26: -0.001
+snow        all: -0.002  only 8: -0.003  only 17: -0.004  only 26: -0.002
+miniature   all: 0.005  only 8: 0.001  only 17: -0.000  only 26: 0.003
+underwater  all: -0.004  only 8: -0.003  only 17: -0.004  only 26: -0.004
+golden      all: -0.005  only 8: -0.001  only 17: -0.002  only 26: -0.003
+abandoned   all: 0.001  only 8: -0.002  only 17: 0.002  only 26: 0.001
+overgrown   all: 0.006  only 8: 0.002  only 17: 0.003  only 26: 0.003
+
+algebra (A at block 11, B at block 17): both hit  AB / BA / sum / words   order gap
+ancient+snow           0.00 / 0.00 / 0.00 / 1.00   0.036 (change 0.050)
+night+golden           0.33 / 0.33 / 0.33 / 1.00   0.020 (change 0.051)
+miniature+underwater   0.00 / 0.33 / 0.00 / 1.00   0.049 (change 0.077)
+abandoned+overgrown    0.33 / 0.33 / 0.00 / 1.00   0.019 (change 0.055)
+
+undo (A at the source block, then its transported opposite later; the reader after the source block still sees A, so compare with "only 8" above): picture change alone -> after undo
+ancient     0.041 -> 0.036    negative gain looks like: victorian, burnt, bare
+night       0.046 -> 0.042    negative gain looks like: bare, overgrown, blurry
+snow        0.047 -> 0.034    negative gain looks like: medieval, cheap, magical
+miniature   0.062 -> 0.046    negative gain looks like: magical, modern, wooden
+underwater  0.048 -> 0.034    negative gain looks like: windy, sunny, cloudy
+golden      0.045 -> 0.040    negative gain looks like: white, cheap, summer
+abandoned   0.023 -> 0.024    negative gain looks like: red, rainy, daytime
+overgrown   0.048 -> 0.045    negative gain looks like: red, wooden, bare
+
+unnamed operations at block 8 (consistency = mean cosine of the picture changes across 4 things; best random 0.039; named ops: ancient 0.02, night -0.03, snow -0.03, miniature -0.00, underwater -0.00, golden 0.00, abandoned 0.03, overgrown 0.02)
+u8-   consistency 0.046  change 0.065  keeps the thing 1.00  BEATS RANDOM SigLIP guess: victorian, wooden, woolen
+r4    consistency 0.039  change 0.091  keeps the thing 1.00  SigLIP guess: victorian, overgrown, cloudy
+u12-  consistency 0.024  change 0.060  keeps the thing 1.00  SigLIP guess: ruined, windy, crooked
+u6+   consistency 0.019  change 0.054  keeps the thing 1.00  SigLIP guess: young, small, victorian
+u4-   consistency 0.017  change 0.049  keeps the thing 1.00  SigLIP guess: victorian, paper, wooden
+u7+   consistency 0.016  change 0.040  keeps the thing 1.00  SigLIP guess: small, tiny miniature, wooden
+r2    consistency 0.011  change 0.070  keeps the thing 1.00  SigLIP guess: summer, cheap, windy
+u3+   consistency 0.007  change 0.037  keeps the thing 1.00  SigLIP guess: medieval, red, sacred
+u16-  consistency 0.007  change 0.098  keeps the thing 1.00  SigLIP guess: white, old, victorian
+u2-   consistency -0.001  change 0.054  keeps the thing 1.00  SigLIP guess: windy, black, victorian
+u13+  consistency -0.002  change 0.036  keeps the thing 1.00  SigLIP guess: medieval, victorian, burnt
+r6    consistency -0.003  change 0.041  keeps the thing 1.00  SigLIP guess: black, dark, haunted
